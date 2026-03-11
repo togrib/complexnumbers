@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Complex Number Rotation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #020b18 0%, #041225 50%, #061830 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, serif;
+      padding: 24px;
+      color: #c8e0f4;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header .subtitle {
+      font-size: 11px;
+      letter-spacing: 6px;
+      color: #4a7fa5;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 400;
+      color: #e8f4ff;
+      letter-spacing: 1px;
+    }
+
+    .layout {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 16px;
+      box-shadow: 0 0 60px #0a3a6a44, 0 0 0 1px #1a4a7a55;
+      background: #03090f;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 260px;
+    }
+
+    .panel {
+      background: #06111e;
+      border: 1px solid #1a3a5a;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .panel-label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: #4a7fa5;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: #6a9ab5;
+    }
+
+    input[type="number"] {
+      background: #02080f;
+      border: 1px solid #1a3a5a;
+      color: #c8e0f4;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 14px;
+      width: 80px;
+      font-family: Georgia, serif;
+    }
+
+    .polar-info {
+      font-size: 12px;
+      color: #4a7fa5;
+      margin-top: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #f0a030;
+    }
+
+    .angle-display {
+      text-align: center;
+      font-size: 20px;
+      color: #f0a030;
+      font-weight: 300;
+      margin-top: 4px;
+    }
+
+    .math-lines {
+      font-size: 13px;
+      line-height: 2;
+      color: #a0c8e8;
+    }
+    .math-lines .orig  { color: #38b2ff; }
+    .math-lines .rot   { color: #f0a030; }
+    .math-lines .result{ color: #ff6b9d; }
+    .math-divider {
+      border: none;
+      border-top: 1px solid #1e3a5f;
+      margin: 4px 0;
+    }
+    .math-note {
+      font-size: 11px;
+      color: #3a6a8f;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+
+    button {
+      background: linear-gradient(135deg, #0a3a6a, #1a5a9a);
+      border: 1px solid #2a7aba;
+      color: #c8e0f4;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      font-family: Georgia, serif;
+      transition: all 0.2s;
+    }
+    button:hover { background: linear-gradient(135deg, #0f4a80, #2a6aaa); }
+
+    footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #2a5a7a;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="subtitle">Complex Plane · Polar Form</div>
+  <h1>Rotation via Multiplication</h1>
+</header>
+
+<div class="layout">
+  <canvas id="canvas" width="480" height="480"></canvas>
+
+  <div class="controls">
+    <!-- Point input -->
+    <div class="panel">
+      <div class="panel-label">Original Point</div>
+      <div class="input-row">
+        <label class="input-group">
+          Real
+          <input type="number" id="re" value="1" step="0.5" />
+        </label>
+        <label class="input-group">
+          Imag
+          <input type="number" id="im" value="1" step="0.5" />
+        </label>
+      </div>
+      <div class="polar-info" id="orig-polar"></div>
+    </div>
+
+    <!-- Rotation slider -->
+    <div class="panel">
+      <div class="panel-label">Rotation Angle</div>
+      <input type="range" id="rot-slider" min="0" max="360" value="45" />
+      <div class="angle-display" id="angle-display">45°</div>
+    </div>
+
+    <!-- Math display -->
+    <div class="panel">
+      <div class="panel-label">The Multiplication</div>
+      <div class="math-lines" id="math-display"></div>
+      <div class="math-note" id="math-note"></div>
+    </div>
+
+    <button id="anim-btn">▶ Animate Rotation</button>
+  </div>
+</div>
+
+<footer>Multiplying by cos θ + i·sin θ preserves distance · adds angle</footer>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 480, H = 480, CX = 240, CY = 240, SCALE = 80;
+
+  let point = { re: 1, im: 1 };
+  let rotation = 45;
+  let currentAngle = 0;
+  let animTimer = null;
+
+  const toRad = d => d * Math.PI / 180;
+  const toDeg = r => r * 180 / Math.PI;
+
+  function complexMul(a, b) {
+    return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
+  }
+  function polarToRect(r, deg) {
+    return { re: r * Math.cos(toRad(deg)), im: r * Math.sin(toRad(deg)) };
+  }
+  function rectToPolar(c) {
+    return { r: Math.sqrt(c.re * c.re + c.im * c.im), deg: toDeg(Math.atan2(c.im, c.re)) };
+  }
+  function toScreen(re, im) {
+    return [CX + re * SCALE, CY - im * SCALE];
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = '#1e3a5f';
+    ctx.lineWidth = 1;
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath(); ctx.moveTo(CX + i * SCALE, 0); ctx.lineTo(CX + i * SCALE, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, CY + i * SCALE); ctx.lineTo(W, CY + i * SCALE); ctx.stroke();
+    }
+
+    // Grid labels
+    ctx.fillStyle = '#4a7fa5';
+    ctx.font = '11px Georgia';
+    ctx.textAlign = 'center';
+    for (let i = -3; i <= 3; i++) {
+      if (i === 0) continue;
+      ctx.fillText(i, CX + i * SCALE, CY + 16);
+      ctx.textAlign = 'right';
+      ctx.fillText(i + 'i', CX - 8, CY - i * SCALE + 4);
+      ctx.textAlign = 'center';
+    }
+
+    // Axes
+    ctx.strokeStyle = '#2a5f8f';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, CY); ctx.lineTo(W, CY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CX, 0); ctx.lineTo(CX, H); ctx.stroke();
+    ctx.fillStyle = '#4a7fa5';
+    ctx.font = '13px Georgia';
+    ctx.textAlign = 'right'; ctx.fillText('Re', W - 8, CY - 8);
+    ctx.textAlign = 'left';  ctx.fillText('Im', CX + 8, 14);
+
+    const origPolar = rectToPolar(point);
+    const rotated = complexMul(point, polarToRect(1, rotation));
+    const animPoint = complexMul(point, polarToRect(1, currentAngle));
+
+    // Arc
+    if (currentAngle > 0) {
+      const arcR = origPolar.r * SCALE;
+      const startRad = toRad(origPolar.deg);
+      const endRad = toRad(origPolar.deg + currentAngle);
+      ctx.beginPath();
+      ctx.arc(CX, CY, arcR, -startRad, -endRad, true);
+      ctx.strokeStyle = '#f0a030';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Angle label
+      ctx.fillStyle = '#f0a030';
+      ctx.font = '12px Georgia';
+      ctx.textAlign = 'left';
+      ctx.fillText(Math.round(currentAngle) + '°', CX + 18, CY - 18);
+    }
+
+    // Original point
+    const [ox, oy] = toScreen(point.re, point.im);
+    ctx.strokeStyle = '#38b2ff'; ctx.lineWidth = 2; ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(ox, oy); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(ox, oy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56,178,255,0.35)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#38b2ff'; ctx.fill();
+    ctx.fillStyle = '#38b2ff'; ctx.font = '12px Georgia'; ctx.textAlign = 'left';
+    ctx.fillText(point.re + '+' + point.im + 'i', ox + 10, oy - 8);
+
+    // Animated rotated point
+    if (currentAngle > 0) {
+      const [rx, ry] = toScreen(animPoint.re, animPoint.im);
+      ctx.strokeStyle = '#ff6b9d'; ctx.lineWidth = 2; ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(rx, ry); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,107,157,0.35)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff6b9d'; ctx.fill();
+      if (currentAngle === rotation) {
+        ctx.fillStyle = '#ff6b9d'; ctx.font = '12px Georgia'; ctx.textAlign = 'left';
+        ctx.fillText(rotated.re.toFixed(2) + '+' + rotated.im.toFixed(2) + 'i', rx + 10, ry - 8);
+      }
+    }
+
+    // Update math UI
+    const rotPolar = rectToPolar(rotated);
+    document.getElementById('orig-polar').textContent =
+      'r = ' + origPolar.r.toFixed(3) + ', θ = ' + origPolar.deg.toFixed(1) + '°';
+
+    document.getElementById('math-display').innerHTML =
+      '<span class="orig">(' + point.re + ' + ' + point.im + 'i)</span><br>' +
+      '&nbsp;&nbsp;× <span class="rot">(cos' + rotation + '° + i·sin' + rotation + '°)</span><br>' +
+      '<hr class="math-divider">' +
+      '= <span class="result">' + rotated.re.toFixed(3) + ' + ' + rotated.im.toFixed(3) + 'i</span>';
+
+    document.getElementById('math-note').textContent =
+      'r stays ' + origPolar.r.toFixed(3) + ' · angle becomes ' + rotPolar.deg.toFixed(1) + '°';
+  }
+
+  function startAnim() {
+    if (animTimer) clearInterval(animTimer);
+    currentAngle = 0;
+    animTimer = setInterval(() => {
+      currentAngle += 2;
+      if (currentAngle >= rotation) {
+        currentAngle = rotation;
+        clearInterval(animTimer);
+      }
+      draw();
+    }, 16);
+  }
+
+  document.getElementById('re').addEventListener('input', e => {
+    point.re = parseFloat(e.target.value) || 0;
+    currentAngle = 0;
+    draw();
+  });
+  document.getElementById('im').addEventListener('input', e => {
+    point.im = parseFloat(e.target.value) || 0;
+    currentAngle = 0;
+    draw();
+  });
+  document.getElementById('rot-slider').addEventListener('input', e => {
+    rotation = Number(e.target.value);
+    document.getElementById('angle-display').textContent = rotation + '°';
+    currentAngle = 0;
+    draw();
+  });
+  document.getElementById('anim-btn').addEventListener('click', startAnim);
+
+  draw();
+</script>
+</body>
+</html>
